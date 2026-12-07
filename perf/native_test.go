@@ -15,7 +15,9 @@ import (
 // TestNativeReconstruct keeps the handcrafted C++ implementation of the
 // reconstruct scenario honest: it must stay byte-identical to the same
 // golden output the arr.ai pipeline is held to. It skips when no C++
-// compiler is available rather than failing.
+// compiler is available, or when the compile fails with MSVC's STL1000
+// (the Windows runner's Clang is older than the installed STL requires),
+// rather than failing.
 func TestNativeReconstruct(t *testing.T) {
 	if testing.Short() {
 		t.Skip("perf scenario: skipped under -short")
@@ -36,6 +38,9 @@ func TestNativeReconstruct(t *testing.T) {
 	build := exec.Command(cxx, "-std=c++20", "-O2", "-o", bin,
 		filepath.Join(dir, "native", "reconstruct.cpp"))
 	out, err := build.CombinedOutput()
+	if err != nil && bytes.Contains(out, []byte("STL1000")) {
+		t.Skipf("MSVC STL requires a newer Clang than this runner provides (STL1000): %s", out)
+	}
 	require.NoError(t, err, "compile: %s", out)
 
 	expected, err := os.ReadFile(filepath.Join(dir, "expected.arrai"))
