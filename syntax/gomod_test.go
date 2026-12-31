@@ -15,6 +15,23 @@ import (
 	"github.com/arr-ai/arrai/pkg/ctxrootcache"
 )
 
+// useDirectImportTestModule fetches only the external import test fixture
+// directly from GitHub, because proxy.golang.org returns 404 for this legacy
+// module (which has no go.mod). Other modules still use the configured proxy.
+func useDirectImportTestModule(t *testing.T) {
+	t.Helper()
+	existing := os.Getenv("GONOPROXY")
+	if existing == "" {
+		existing = os.Getenv("GOPRIVATE")
+	}
+	const fixture = "github.com/arr-ai/arrai-import-tests"
+	if existing != "" {
+		t.Setenv("GONOPROXY", existing+","+fixture)
+	} else {
+		t.Setenv("GONOPROXY", fixture)
+	}
+}
+
 // withTempModule creates a temporary Go module with the given go.mod content
 // and returns its absolute path. Clears the memoized module-graph cache so
 // each test resolves its own go.mod.
@@ -183,6 +200,7 @@ go 1.21
 }
 
 func TestRetrieveModuleFallsBackWithoutPin(t *testing.T) {
+	useDirectImportTestModule(t)
 	root := withTempModule(t, `module example.com/pintest
 
 go 1.21
@@ -213,6 +231,7 @@ go 1.21
 // run's fallback resolution added to go.mod: it must resolve via the fast
 // pinned path, not fall back to `go get` again.
 func TestRetrieveModulePersistsAcrossRuns(t *testing.T) {
+	useDirectImportTestModule(t)
 	root := withTempModule(t, `module example.com/pintest
 
 go 1.21
@@ -573,6 +592,7 @@ func TestIsTransientModuleErr(t *testing.T) {
 // instead -- confirmed separately that `go mod download` (unlike `go get`)
 // works fine with no go.mod present.
 func TestRetrieveModuleWithoutAmbientModuleFallsBackToDownload(t *testing.T) {
+	useDirectImportTestModule(t)
 	resetRequiredModulesCache()
 	t.Cleanup(resetRequiredModulesCache)
 

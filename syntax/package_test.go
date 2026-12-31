@@ -207,6 +207,7 @@ func TestJsonPackageImportNotExists(t *testing.T) {
 // }
 
 func TestPackageExternalImportModule(t *testing.T) {
+	useDirectImportTestModule(t)
 	// DO NOT t.Parallel()
 
 	tempdir, err := os.MkdirTemp("", "arrai-TestPackageExternalImportModule-")
